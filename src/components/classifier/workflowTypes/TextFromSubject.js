@@ -32,7 +32,8 @@ export default function TextFromSubject({
   taskKey,
   workflow,
   onAdvance,
-  onExpandMedia
+  onExpandMedia,
+  subjectStatusBanner
 }) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -114,16 +115,19 @@ export default function TextFromSubject({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
-        <View
-          onLayout={event => setDisplayDimensions(event.nativeEvent.layout)}
-        >
-          <ImageAndTextViewer
-            original={original}
-            adaptiveHeight
-            subject={subject}
-            onPress={onExpandMedia}
-            height={Math.min(200, viewport.height * 0.24)}
-          />
+        <View>
+          {subjectStatusBanner}
+          <View
+            onLayout={event => setDisplayDimensions(event.nativeEvent.layout)}
+          >
+            <ImageAndTextViewer
+              original={original}
+              adaptiveHeight
+              subject={subject}
+              onPress={onExpandMedia}
+              height={Math.min(200, viewport.height * 0.24)}
+            />
+          </View>
         </View>
         {original.status === 'error' && (
           <ButtonLarge

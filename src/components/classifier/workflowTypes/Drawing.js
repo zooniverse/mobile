@@ -49,7 +49,7 @@ const DrawingToolButton = ({ active = false, disabled = false, children, onPress
 const EMPTY_TOOLS = []
 const DEFAULT_DIMENSIONS = { naturalHeight: 1, naturalWidth: 1 }
 
-const Drawing = ({ subject, task, taskKey, project, workflow, onAdvance, onExpandMedia }) => {
+const Drawing = ({ subject, task, taskKey, project, workflow, onAdvance, onExpandMedia, subjectStatusBanner }) => {
   const dispatch = useDispatch()
   const { t } = useTranslation()
 
@@ -435,9 +435,8 @@ const Drawing = ({ subject, task, taskKey, project, workflow, onAdvance, onExpan
           />
         }
       />
-      <View
-        style={styles.subjectDisplayContainer}
-      >
+      <View style={styles.subjectDisplayContainer}>
+        {subjectStatusBanner}
         {ready && <DrawingSubjectViewer
           showHelpButton={false}
           onHelpButtonPressed={() => {}}
@@ -449,7 +448,6 @@ const Drawing = ({ subject, task, taskKey, project, workflow, onAdvance, onExpan
           imageSource={localImagePath}
           canUndo={canUndo}
           onImageLayout={onImageLayout}
-          alreadySeen={subject?.already_seen}
           subjectDimensions={subjectDimensions}
           displayToNativeRatio={displayToNativeRatio}
           shapes={shapes}

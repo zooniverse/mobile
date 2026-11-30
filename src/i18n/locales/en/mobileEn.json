@@ -15,6 +15,26 @@
             "help": "Help",
             "version": "Version"
         },
+        "subjectStatus": {
+            "why": "Why am I seeing this?",
+            "workflowFinished": {
+                "title": "This workflow is finished",
+                "explanation": "All the subjects in this workflow have been completed, so further classifications on this subject won't be used in its analysis."
+            },
+            "volunteerFinished": {
+                "title": "Finished: You've seen everything",
+                "explanation": "You've already classified everything in this workflow, so further classifications on this subject won't be used in its analysis."
+            },
+            "retired": {
+                "title": "Finished: This subject has been retired",
+                "explanation": "This subject already has enough classifications, so yours won't be used in its analysis."
+            },
+            "alreadySeen": {
+                "title": "You've already seen this subject",
+                "explanation": "You've already seen and classified this subject, so further classifications won't contribute to its analysis."
+            },
+            "suggestion": "If you're looking to help, try choosing a different workflow or contributing to a different project."
+        },
         "ocr": {
             "answer": "Correct the text",
             "image": "Image",

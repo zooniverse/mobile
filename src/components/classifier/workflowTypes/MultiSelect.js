@@ -28,7 +28,7 @@ import {
   startChain,
 } from '../../../reducers/classifierSlice'
 
-const MultiSelect = ({ subject, subjectText, task, taskKey, workflow, project, onAdvance, onExpandMedia, questionContent }) => {
+const MultiSelect = ({ subject, subjectText, task, taskKey, workflow, project, onAdvance, onExpandMedia, questionContent, subjectStatusBanner }) => {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const { width, height } = useWindowDimensions()
@@ -156,18 +156,21 @@ const MultiSelect = ({ subject, subjectText, task, taskKey, workflow, project, o
     <>
       <ScrollView ref={scrollViewRef} style={styles.flex}>
         {questionContent}
-      <View
-        style={hasOCR ? undefined : [styles.subjectArea, { height: subjectHeight }]}
-        onLayout={(e) => setDisplayDimensions(e.nativeEvent.layout)}
-      >
-        <SubjectViewer
-          subject={subject}
-          subjectText={subjectText}
-          height={subjectHeight}
-          adaptiveHeight={hasOCR}
-          onPress={onExpandMedia}
-        />
-      </View>
+        <View>
+          {subjectStatusBanner}
+          <View
+            style={hasOCR ? undefined : [styles.subjectArea, { height: subjectHeight }]}
+            onLayout={(e) => setDisplayDimensions(e.nativeEvent.layout)}
+          >
+            <SubjectViewer
+              subject={subject}
+              subjectText={subjectText}
+              height={subjectHeight}
+              adaptiveHeight={hasOCR}
+              onPress={onExpandMedia}
+            />
+          </View>
+        </View>
       <View>
           <View style={styles.answersPadding}>
             <AnswerButtons

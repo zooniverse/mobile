@@ -23,6 +23,8 @@ const SwiperSubject = ({
   isCurrentCard,
   onExpandImage,
   containerDimensions,
+  alignImageToTop,
+  imageDimensions,
 }) => {
   if (!subject?.displays?.length) return null;
 
@@ -72,7 +74,14 @@ const SwiperSubject = ({
     }
 
     return (
-      <SwiperSingleImage uri={uri} onExpandButtonPressed={onExpandImage} />
+      <SwiperSingleImage
+        key={uri}
+        uri={uri}
+        onExpandButtonPressed={onExpandImage}
+        alignImageToTop={alignImageToTop}
+        imageDimensions={imageDimensions}
+        containerDimensions={containerDimensions}
+      />
     );
   };
 

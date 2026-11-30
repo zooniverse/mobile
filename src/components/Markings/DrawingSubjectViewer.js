@@ -1,21 +1,19 @@
 /**
  * Prop-driven replacement for the legacy connected `DrawingClassifierSubject`.
  * Owns the container layout and reports displayed dimensions to the parent;
- * renders the drawing tool panel and the `AlreadySeenBanner` overlay.
+ * renders the drawing tool panel.
  */
 
 import React, { useCallback, useEffect, useState } from 'react'
 import { View } from 'react-native'
 import PropTypes from 'prop-types'
 
-import AlreadySeenBanner from '../classifier/AlreadySeenBanner'
 import DrawingToolPanel from './components/DrawingToolPanel'
 
 const DrawingSubjectViewer = ({
     subjectDimensions,
     imageIsLoaded,
     onImageLayout,
-    alreadySeen,
     showDrawingButtons,
     onUndoButtonSelected,
     maxShapesDrawn,
@@ -93,7 +91,6 @@ const DrawingSubjectViewer = ({
                     onShapeMutated={onShapeMutated}
                 />
             </View>
-            {!inMuseumMode && alreadySeen && imageIsLoaded && <AlreadySeenBanner />}
         </View>
     )
 }
@@ -109,7 +106,6 @@ DrawingSubjectViewer.propTypes = {
     }),
     imageIsLoaded: PropTypes.bool,
     onImageLayout: PropTypes.func,
-    alreadySeen: PropTypes.bool,
     showDrawingButtons: PropTypes.bool,
     onUndoButtonSelected: PropTypes.func,
     maxShapesDrawn: PropTypes.bool,
