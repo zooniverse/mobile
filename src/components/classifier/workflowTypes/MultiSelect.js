@@ -9,6 +9,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import SubjectMediaFrame from '../SubjectMediaFrame'
 import { View, Text, ScrollView, StyleSheet, Platform, useWindowDimensions } from 'react-native'
 import { shallowEqual, useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
@@ -156,8 +157,7 @@ const MultiSelect = ({ subject, subjectText, task, taskKey, workflow, project, o
     <>
       <ScrollView ref={scrollViewRef} style={styles.flex}>
         {questionContent}
-        <View>
-          {subjectStatusBanner}
+        <SubjectMediaFrame banner={subjectStatusBanner}>
           <View
             style={hasOCR ? undefined : [styles.subjectArea, { height: subjectHeight }]}
             onLayout={(e) => setDisplayDimensions(e.nativeEvent.layout)}
@@ -170,7 +170,7 @@ const MultiSelect = ({ subject, subjectText, task, taskKey, workflow, project, o
               onPress={onExpandMedia}
             />
           </View>
-        </View>
+        </SubjectMediaFrame>
       <View>
           <View style={styles.answersPadding}>
             <AnswerButtons

@@ -7,7 +7,7 @@
  * render this component with their own sizing via the `style` prop.
  */
 
-import React from 'react'
+import React, { useState } from 'react'
 import {
   Platform,
   StyleSheet,
@@ -16,21 +16,37 @@ import {
 } from 'react-native'
 import Video from 'react-native-video'
 
+import { getContainedMediaHeight, useAlignMediaToTop } from './SubjectMediaFrame'
+import SubjectLoadingIndicator from '../common/SubjectLoadingIndicator'
 import ExpandImageIcon from './ExpandImageIcon'
 
-const SubjectVideo = ({ uri, onExpandImage, style, expandButtonStyle }) => {
+const SubjectVideo = ({ uri, onExpandImage, style, expandButtonStyle, viewport }) => {
+  const alignToTop = useAlignMediaToTop()
+  const [videoSize, setVideoSize] = useState(null)
+  const [failedUri, setFailedUri] = useState(null)
+  const height = alignToTop && videoSize?.uri === uri
+    ? getContainedMediaHeight(viewport, videoSize)
+    : undefined
+  const waitingForSize = alignToTop && height === undefined && failedUri !== uri
   if (!uri) return null
 
   return (
     <View>
       <Video
         source={{ uri }}
-        style={style}
+        style={[style, height !== undefined && { height }, waitingForSize && { opacity: 0 }]}
+        onLoad={({ naturalSize }) => setVideoSize({ ...naturalSize, uri })}
+        onError={() => setFailedUri(uri)}
         controls
         repeat
         resizeMode="contain"
       />
-      {Platform.OS === 'android' && onExpandImage && (
+      {waitingForSize && (
+        <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+          <SubjectLoadingIndicator />
+        </View>
+      )}
+      {!waitingForSize && Platform.OS === 'android' && onExpandImage && (
         <TouchableOpacity
           onPress={() => onExpandImage(uri)}
           style={[styles.expandButton, expandButtonStyle]}

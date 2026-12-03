@@ -36,7 +36,6 @@ const SwiperCard = ({
   answers,
   onExpandImage,
   containerDimensions,
-  alignImageToTop,
   imageDimensions,
 }) => {
   // Shared value so the animated style can react to isCurrent changes
@@ -110,7 +109,6 @@ const SwiperCard = ({
           isCurrentCard={isCurrent}
           onExpandImage={onExpandImage}
           containerDimensions={containerDimensions}
-          alignImageToTop={alignImageToTop}
           imageDimensions={imageDimensions}
         />
 

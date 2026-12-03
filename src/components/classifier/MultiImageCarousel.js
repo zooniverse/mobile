@@ -38,6 +38,7 @@ import {
 import FontAwesome from '@react-native-vector-icons/fontawesome/static'
 
 import ExpandImageIcon from './ExpandImageIcon'
+import { getContainedMediaHeight, useAlignMediaToTop } from './SubjectMediaFrame'
 import SubjectLoadingIndicator from '../common/SubjectLoadingIndicator'
 
 // Time between auto-play frames (ms)
@@ -57,6 +58,7 @@ const MultiImageCarousel = ({
   showPagination = true,
   dotsStyle = 'flowed',
   subjectId,
+  imageDimensions,
 }) => {
   const uris = (images || []).map(normalizeUri).filter(Boolean)
 
@@ -71,6 +73,18 @@ const MultiImageCarousel = ({
   const intervalRef = useRef(null)
   const pressTimerRef = useRef(null)
   const swipingRef = useRef(swiping)
+  const frameSizes = useRef({})
+  const [frameViewport, setFrameViewport] = useState(null)
+
+  const alignToTop = useAlignMediaToTop()
+  const frameHeights = alignToTop ? uris.map(uri => {
+    const prefetched = imageDimensions?.find(image => image.src === uri)
+    return getContainedMediaHeight(frameViewport, frameSizes.current[uri] ?? {
+      width: prefetched?.naturalWidth,
+      height: prefetched?.naturalHeight,
+    })
+  }) : []
+  const frameReady = imagesLoaded && (!alignToTop || frameHeights[slideIndex] !== undefined)
 
   // Keep swiping ref current so timer callbacks see the latest value.
   useEffect(() => {
@@ -195,23 +209,33 @@ const MultiImageCarousel = ({
   return (
     <View style={styles.container}>
       <TouchableWithoutFeedback onPressIn={onPressIn} onPressOut={onPressOut}>
-        <View style={[styles.imageStack, { marginBottom: paginationSpace }]}>
+        <View
+          style={[styles.imageStack, { marginBottom: paginationSpace }]}
+          onLayout={({ nativeEvent: { layout } }) => setFrameViewport(layout)}
+        >
           {uris.map((uri, idx) => (
             <Image
               key={uri}
               source={{ uri }}
               style={[
-                styles.stackedImage,
-                { opacity: imagesLoaded && idx === slideIndex ? 1 : 0 },
+                frameHeights[idx] === undefined
+                  ? styles.stackedImage
+                  : [styles.topAlignedImage, { height: frameHeights[idx] }],
+                { opacity: frameReady && idx === slideIndex ? 1 : 0 },
               ]}
               resizeMode="contain"
-              onLoad={() => setDecodedCount((prev) => prev + 1)}
+              onLoad={({ nativeEvent: { source } }) => {
+                if (source?.width > 0 && source.height > 0) {
+                  frameSizes.current[uri] = source
+                }
+                setDecodedCount(prev => prev + 1)
+              }}
             />
           ))}
         </View>
       </TouchableWithoutFeedback>
 
-      {!imagesLoaded && (
+      {!frameReady && (
         <View style={styles.loadingOverlay} pointerEvents="none">
           <SubjectLoadingIndicator multipleSubjects />
         </View>
@@ -268,6 +292,7 @@ const styles = StyleSheet.create({
     height: undefined,
     flex: 1,
   },
+  topAlignedImage: { position: 'absolute', top: 0, left: 0, width: '100%' },
   expandContainer: {
     position: 'absolute',
     right: 16,

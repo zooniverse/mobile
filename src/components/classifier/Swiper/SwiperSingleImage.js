@@ -5,25 +5,24 @@
 
 import React, { useState } from 'react';
 import { Image, StyleSheet, TouchableWithoutFeedback, View } from 'react-native';
+import { getContainedMediaHeight, useAlignMediaToTop } from '../SubjectMediaFrame';
 import SubjectLoadingIndicator from '../../common/SubjectLoadingIndicator';
 
 const SwiperSingleImage = ({
   uri,
   onExpandButtonPressed,
-  alignImageToTop,
   containerDimensions,
   imageDimensions,
 }) => {
-  const [loadedAspectRatio, setLoadedAspectRatio] = useState(null);
-  const { naturalWidth, naturalHeight } = imageDimensions || {};
-  const prefetchedAspectRatio = naturalWidth > 0 && naturalHeight > 0
-    ? naturalWidth / naturalHeight
-    : null;
-  const aspectRatio = loadedAspectRatio ?? prefetchedAspectRatio;
-  const waitingForDimensions = alignImageToTop && !aspectRatio;
-  const height = alignImageToTop && aspectRatio
-    ? Math.min(containerDimensions.height, containerDimensions.width / aspectRatio)
+  const alignToTop = useAlignMediaToTop();
+  const [loadedSize, setLoadedSize] = useState(null);
+  const height = alignToTop
+    ? getContainedMediaHeight(containerDimensions, loadedSize ?? {
+        width: imageDimensions?.naturalWidth,
+        height: imageDimensions?.naturalHeight,
+      })
     : undefined;
+  const waitingForDimensions = alignToTop && height === undefined;
 
   return (
     <>
@@ -42,7 +41,7 @@ const SwiperSingleImage = ({
           source={{ uri }}
           onLoad={({ nativeEvent: { source } }) => {
             if (source?.width > 0 && source.height > 0) {
-              setLoadedAspectRatio(source.width / source.height);
+              setLoadedSize(source);
             }
           }}
           resizeMethod="resize"

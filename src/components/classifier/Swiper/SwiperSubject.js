@@ -23,7 +23,6 @@ const SwiperSubject = ({
   isCurrentCard,
   onExpandImage,
   containerDimensions,
-  alignImageToTop,
   imageDimensions,
 }) => {
   if (!subject?.displays?.length) return null;
@@ -54,6 +53,7 @@ const SwiperSubject = ({
           onExpandImage={onExpandImage}
           showPagination={isCurrentCard}
           dotsStyle="overlay"
+          imageDimensions={imageDimensions}
         />
       );
     }
@@ -69,6 +69,7 @@ const SwiperSubject = ({
           onExpandImage={onExpandImage}
           style={{ width: containerDimensions.width, height }}
           expandButtonStyle={swiperExpandButtonStyle}
+          viewport={{ width: containerDimensions.width, height }}
         />
       );
     }
@@ -78,8 +79,7 @@ const SwiperSubject = ({
         key={uri}
         uri={uri}
         onExpandButtonPressed={onExpandImage}
-        alignImageToTop={alignImageToTop}
-        imageDimensions={imageDimensions}
+        imageDimensions={imageDimensions?.[0]}
         containerDimensions={containerDimensions}
       />
     );

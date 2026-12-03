@@ -24,6 +24,7 @@ import useImagePrefetch from '../../../hooks/useImagePrefetch'
 import useSwiperGesture from '../../../hooks/useSwiperGesture'
 import useFeedbackFlow from '../../../hooks/useFeedbackFlow'
 import SwiperCard from '../Swiper/SwiperCard'
+import SubjectMediaFrame from '../SubjectMediaFrame'
 import SwiperTabs from '../Swiper/SwiperTabs'
 import FeedbackModal from '../FeedbackModal'
 import UnlinkedTask from '../UnlinkedTask'
@@ -222,8 +223,10 @@ const Swipe = ({
 
   return (
     <>
-      <View style={styles.swiperWrapper}>
-        {subjectStatusBanner}
+      <SubjectMediaFrame
+        style={styles.swiperWrapper}
+        banner={subjectStatusBanner}
+      >
         <View style={styles.gestureRoot} onLayout={onCardAreaLayout}>
           {hasDimensions && (
             <GestureHandlerRootView style={styles.gestureRoot}>
@@ -241,15 +244,14 @@ const Swipe = ({
                     answers={answers}
                     onExpandImage={onExpandMedia}
                     containerDimensions={cardDimensions}
-                    alignImageToTop={!!subjectStatusBanner}
-                    imageDimensions={getDimensions(subject.id)[0]}
+                    imageDimensions={getDimensions(subject.id)}
                   />
                 )
               })}
             </GestureHandlerRootView>
           )}
         </View>
-      </View>
+      </SubjectMediaFrame>
       {task?.unlinkedTask && workflow.tasks?.[task.unlinkedTask] && (
         <UnlinkedTask
           unlinkedTaskKey={task.unlinkedTask}

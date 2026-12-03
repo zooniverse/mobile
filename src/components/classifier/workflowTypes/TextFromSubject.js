@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react'
+import SubjectMediaFrame from '../SubjectMediaFrame'
 import {
   View,
   Text,
@@ -115,8 +116,7 @@ export default function TextFromSubject({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
-        <View>
-          {subjectStatusBanner}
+        <SubjectMediaFrame banner={subjectStatusBanner}>
           <View
             onLayout={event => setDisplayDimensions(event.nativeEvent.layout)}
           >
@@ -128,7 +128,7 @@ export default function TextFromSubject({
               height={Math.min(200, viewport.height * 0.24)}
             />
           </View>
-        </View>
+        </SubjectMediaFrame>
         {original.status === 'error' && (
           <ButtonLarge
             text={t('Mobile.ocr.retryText', 'Retry loading text')}

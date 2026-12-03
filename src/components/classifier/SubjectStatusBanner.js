@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native'
 import Modal from 'react-native-modal'
+import Icon from '@react-native-vector-icons/fontisto/static'
 import { useTranslation } from 'react-i18next'
 
 import FontedText from '../common/FontedText'
@@ -72,14 +73,26 @@ const SubjectStatusBanner = ({ status }) => {
         onBackButtonPress={closeExplanation}
       >
         <View style={styles.dialog} accessibilityViewIsModal>
-          <FontedText accessibilityRole="header" style={styles.dialogTitle}>
-            {t('Mobile.subjectStatus.why')}
-          </FontedText>
+          <View style={styles.dialogHeader}>
+            <FontedText accessibilityRole="header" style={styles.dialogTitle}>
+              {t('Mobile.subjectStatus.why')}
+            </FontedText>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t('classifier.close', 'Close')}
+              onPress={closeExplanation}
+              hitSlop={8}
+            >
+              <Icon name="close" color="#005D69" size={22} style={styles.closeIcon} />
+            </TouchableOpacity>
+          </View>
           <ScrollView contentContainerStyle={styles.explanation}>
             <FontedText style={styles.explanationText}>{t(`Mobile.subjectStatus.${status}.explanation`)}</FontedText>
             <FontedText style={styles.explanationText}>{t('Mobile.subjectStatus.suggestion')}</FontedText>
           </ScrollView>
-          <ButtonLarge text={t('classifier.close', 'Close')} onPress={closeExplanation} />
+          <View style={styles.closeButtonContainer}>
+            <ButtonLarge text={t('classifier.close', 'Close')} onPress={closeExplanation} />
+          </View>
         </View>
       </Modal>
     </>
@@ -131,18 +144,38 @@ const styles = StyleSheet.create({
     padding: 18,
     maxHeight: '80%',
   },
+  dialogHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 16,
+  },
   dialogTitle: {
+    flexShrink: 1,
     color: '#005D69',
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '600',
+    letterSpacing: 0.05,
+    lineHeight: 21.04,
+  },
+  closeIcon: {
+    lineHeight: 26,
+    paddingBottom: 2,
   },
   explanation: {
-    paddingVertical: 16,
+    paddingVertical: 5,
     gap: 12,
   },
   explanationText: {
     color: '#333333',
     fontSize: 14,
+  },
+  closeButtonContainer: {
+    width: 190,
+    maxWidth: '100%',
+    marginTop: 16,
+    alignSelf: 'center',
   },
 })
 

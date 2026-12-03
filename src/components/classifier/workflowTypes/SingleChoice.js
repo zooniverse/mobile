@@ -7,6 +7,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import SubjectMediaFrame from '../SubjectMediaFrame'
 import { View, ScrollView, StyleSheet, Platform, useWindowDimensions } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
@@ -168,8 +169,7 @@ const SingleChoice = ({ subject, subjectText, task, taskKey, workflow, project, 
     <>
       <ScrollView ref={scrollViewRef} style={styles.flex}>
         {questionContent}
-        <View>
-          {subjectStatusBanner}
+        <SubjectMediaFrame banner={subjectStatusBanner}>
           <View
             style={[styles.subjectArea, { height: subjectHeight }]}
             onLayout={(e) => setDisplayDimensions(e.nativeEvent.layout)}
@@ -181,7 +181,7 @@ const SingleChoice = ({ subject, subjectText, task, taskKey, workflow, project, 
               onPress={onExpandMedia}
             />
           </View>
-        </View>
+        </SubjectMediaFrame>
       <View>
           <View style={styles.answersPadding}>
             <AnswerButtons

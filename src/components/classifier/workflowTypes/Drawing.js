@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import SubjectMediaFrame from '../SubjectMediaFrame'
 import { ActivityIndicator, Image, Platform, Text, TouchableOpacity, View, StyleSheet } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
 import * as R from 'ramda'
@@ -435,8 +436,7 @@ const Drawing = ({ subject, task, taskKey, project, workflow, onAdvance, onExpan
           />
         }
       />
-      <View style={styles.subjectDisplayContainer}>
-        {subjectStatusBanner}
+      <SubjectMediaFrame style={styles.subjectDisplayContainer} banner={subjectStatusBanner}>
         {ready && <DrawingSubjectViewer
           showHelpButton={false}
           onHelpButtonPressed={() => {}}
@@ -465,7 +465,7 @@ const Drawing = ({ subject, task, taskKey, project, workflow, onAdvance, onExpan
           onPanStateChange={setCompactPanAvailability}
         />}
         {renderPanAffordances()}
-      </View>
+      </SubjectMediaFrame>
       {!ready && (
         <View style={styles.loadingContainer}>
           {loadFailed ? <>
