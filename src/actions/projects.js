@@ -6,14 +6,13 @@ import * as ActionConstants from '../constants/actions'
 import { isValidMobileWorkflow } from '../utils/workflow-utils'
 
 const PAGE_SIZE = 100
-// TEMP: hardcoded HAVI test project bypass. Surfaces the HAVI multi-task project
-// in the user's project list and allows all of its active workflows (except
-// `[desktop] box adjustment`, `31986`) regardless of the `mobile_friendly`
-// backend flag. Remove once HAVI is marked mobile_friendly and
-// `isValidMobileWorkflow` is relaxed to accept multi-task chains.
-// See mobile/.plans/CLEANUP.md for full context and removal conditions.
-const MULTI_TASK_PROJECT_ID = '32778'
-const EXCLUDED_MULTI_TASK_WORKFLOW_ID = '31986'
+
+// Temporary Preview access while the test workflows are being configured.
+const HAVI_TEST_PROJECT_ID = '32778'
+const DESKTOP_WORKFLOW_ID = '31986'
+const DOUGLASS_DAY_PROJECT_ID = '34920'
+const DOUGLASS_DAY_WORKFLOW_ID = '33351'
+const PREVIEW_PROJECT_IDS = [HAVI_TEST_PROJECT_ID, DOUGLASS_DAY_PROJECT_ID]
 
 const productionParams = {
     mobile_friendly: true,
@@ -83,20 +82,7 @@ const sortProjectCards = projects => {
 }
 
 const configureWorkflow = (workflow) => {
-    // TEMP: HAVI bypass — force-allow every HAVI workflow except 31986 and
-    // set the workflow type ourselves since isValidMobileWorkflow is skipped.
-    const isMultiTaskProject = workflow.links?.project === MULTI_TASK_PROJECT_ID
-    const isAllowedMultiTaskWorkflow =
-        isMultiTaskProject && workflow.id !== EXCLUDED_MULTI_TASK_WORKFLOW_ID
-
-    workflow.mobile_verified =
-        isAllowedMultiTaskWorkflow ||
-        (workflow.mobile_friendly && isValidMobileWorkflow(workflow))
-
-    if (isAllowedMultiTaskWorkflow) {
-        const firstTaskType = workflow.tasks?.[workflow.first_task]?.type
-        workflow.type = firstTaskType === 'single' ? 'swipe' : firstTaskType
-    }
+    workflow.mobile_verified = workflow.mobile_friendly && isValidMobileWorkflow(workflow)
     return workflow
 }
 
@@ -125,34 +111,50 @@ const fetchProjectCardsByIds = async (projectIds, params = {}) => {
     return projectGroups.flat()
 }
 
-const addSupportedWorkflows = async projects => {
+const fetchMobileWorkflows = async (projectIds, isPreview = false) => {
+    const params = {
+        project_id: projectIds,
+        active: true,
+        sort: 'id',
+        page_size: PAGE_SIZE,
+    }
+    const previewProjectIds = isPreview
+        ? PREVIEW_PROJECT_IDS.filter(id => [].concat(projectIds).includes(id))
+        : []
+    const [workflows, previewWorkflows] = await Promise.all([
+        fetchPaginated('workflows', { ...params, mobile_friendly: true }),
+        previewProjectIds.length
+            ? fetchPaginated('workflows', { ...params, project_id: previewProjectIds })
+            : [],
+    ])
+
+    const overrides = previewWorkflows.filter(workflow => (
+        workflow.links?.project === HAVI_TEST_PROJECT_ID
+            ? workflow.id !== DESKTOP_WORKFLOW_ID
+            : workflow.links?.project === DOUGLASS_DAY_PROJECT_ID &&
+                workflow.id === DOUGLASS_DAY_WORKFLOW_ID
+    )).flatMap(workflow => {
+        const firstTaskType = workflow.tasks?.[workflow.first_task]?.type
+        if (!firstTaskType) return []
+        return [{
+            ...workflow,
+            mobile_verified: true,
+            type: firstTaskType === 'single' ? 'swipe' : firstTaskType,
+        }]
+    })
+
+    const supportedWorkflows = workflows
+        .filter(workflow => !isPreview || workflow.id !== DESKTOP_WORKFLOW_ID)
+        .map(configureWorkflow)
+    return R.uniqBy(workflow => workflow.id, [...overrides, ...supportedWorkflows])
+        .filter(workflow => workflow.mobile_verified)
+}
+
+const addSupportedWorkflows = async (projects, isPreview = false) => {
     if (projects.length === 0) return []
 
     const projectIds = projects.map(project => project.id)
-    const workflowGroups = await Promise.all([
-        fetchPaginated('workflows', {
-            project_id: projectIds,
-            mobile_friendly: true,
-            active: true,
-            sort: 'id',
-            page_size: PAGE_SIZE,
-        }),
-        // TEMP: HAVI bypass — pull all active HAVI workflows regardless of
-        // the mobile_friendly flag.
-        projectIds.includes(MULTI_TASK_PROJECT_ID)
-            ? fetchPaginated('workflows', {
-                project_id: MULTI_TASK_PROJECT_ID,
-                active: true,
-                sort: 'id',
-                page_size: PAGE_SIZE,
-            })
-            : Promise.resolve([]),
-    ])
-
-    const workflows = R.uniqBy(
-        workflow => workflow.id,
-        workflowGroups.flat().map(configureWorkflow)
-    ).filter(workflow => workflow.mobile_verified)
+    const workflows = await fetchMobileWorkflows(projectIds, isPreview)
 
     projects.forEach(project => {
         const projectWorkflows = workflows.filter(
@@ -171,22 +173,20 @@ const fetchPreviewCards = async () => {
     const [
         ownerProjects,
         collaboratorProjects,
-        multiTaskProjects,
+        temporaryPreviewProjects,
     ] = await Promise.all([
         fetchPaginated('projects', ownerParams),
         fetchPaginated('projects', collaboratorParams),
-        // TEMP: HAVI bypass — fetch the HAVI test project directly so it
-        // shows in the preview list even if the user isn't owner/collab.
-        apiClient.type('projects').get({ id: MULTI_TASK_PROJECT_ID, cards: true }),
+        apiClient.type('projects').get({ id: PREVIEW_PROJECT_IDS, cards: true }),
     ])
 
     const previewProjects = [
         ...ownerProjects,
         ...collaboratorProjects,
-        ...multiTaskProjects,
+        ...temporaryPreviewProjects,
     ].map(project => normalizeProjectCard(project, true))
 
-    return addSupportedWorkflows(R.uniqBy(project => project.id, previewProjects))
+    return addSupportedWorkflows(R.uniqBy(project => project.id, previewProjects), true)
 }
 
 const fetchRecentCards = async (getState) => {
@@ -332,35 +332,6 @@ export function fetchProjectsForNotifications(projectIds) {
     }
 }
 
-const fetchProjectWorkflows = async (project) => {
-    const calls = [
-        fetchPaginated('workflows', {
-            project_id: project.id,
-            mobile_friendly: true,
-            active: true,
-            sort: 'id',
-            page_size: PAGE_SIZE,
-        }),
-    ]
-
-    // TEMP: HAVI bypass — when the project being looked at is HAVI, pull all
-    // its active workflows regardless of mobile_friendly.
-    if (project.id === MULTI_TASK_PROJECT_ID) {
-        calls.push(fetchPaginated('workflows', {
-            project_id: MULTI_TASK_PROJECT_ID,
-            active: true,
-            sort: 'id',
-            page_size: PAGE_SIZE,
-        }))
-    }
-
-    const workflowGroups = await Promise.all(calls)
-    return R.uniqBy(
-        workflow => workflow.id,
-        workflowGroups.flat().map(configureWorkflow)
-    ).filter(workflow => workflow.mobile_verified)
-}
-
 const fetchOptionalProjectMedia = async (project) => {
     const backgroundId = project.links?.background?.id
     const background = backgroundId
@@ -395,7 +366,7 @@ export function fetchProjectForClassification(projectCard) {
             const calls = [
                 projectCard.workflows?.length
                     ? Promise.resolve(projectCard.workflows)
-                    : fetchProjectWorkflows(project),
+                    : fetchMobileWorkflows(project.id, project.isPreview),
                 fetchOptionalProjectMedia(project),
             ]
             if (user) {

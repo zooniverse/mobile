@@ -10,7 +10,7 @@
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Dimensions, StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
@@ -20,7 +20,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import SwiperSubject from './SwiperSubject';
 import SwiperOverlay from './SwiperOverlay';
-import AlreadySeenBanner from '../AlreadySeenBanner';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -35,10 +34,9 @@ const SwiperCard = ({
   translateX,
   isSwiping,
   answers,
-  alreadySeen,
-  inMuseumMode,
   onExpandImage,
   containerDimensions,
+  imageDimensions,
 }) => {
   // Shared value so the animated style can react to isCurrent changes
   const isCurrentShared = useSharedValue(isCurrent);
@@ -111,13 +109,8 @@ const SwiperCard = ({
           isCurrentCard={isCurrent}
           onExpandImage={onExpandImage}
           containerDimensions={containerDimensions}
+          imageDimensions={imageDimensions}
         />
-
-        {isCurrent && alreadySeen && !inMuseumMode && (
-          <View style={styles.bannerContainer} pointerEvents="none">
-            <AlreadySeenBanner />
-          </View>
-        )}
 
         {overlayReady && (
           <SwiperOverlay
@@ -136,15 +129,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
-  },
-  bannerContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
 

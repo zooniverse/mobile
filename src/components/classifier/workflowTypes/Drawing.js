@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import SubjectMediaFrame from '../SubjectMediaFrame'
 import { ActivityIndicator, Image, Platform, Text, TouchableOpacity, View, StyleSheet } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
 import * as R from 'ramda'
@@ -49,7 +50,7 @@ const DrawingToolButton = ({ active = false, disabled = false, children, onPress
 const EMPTY_TOOLS = []
 const DEFAULT_DIMENSIONS = { naturalHeight: 1, naturalWidth: 1 }
 
-const Drawing = ({ subject, task, taskKey, project, workflow, onAdvance, onExpandMedia }) => {
+const Drawing = ({ subject, task, taskKey, project, workflow, onAdvance, onExpandMedia, subjectStatusBanner }) => {
   const dispatch = useDispatch()
   const { t } = useTranslation()
 
@@ -435,9 +436,7 @@ const Drawing = ({ subject, task, taskKey, project, workflow, onAdvance, onExpan
           />
         }
       />
-      <View
-        style={styles.subjectDisplayContainer}
-      >
+      <SubjectMediaFrame style={styles.subjectDisplayContainer} banner={subjectStatusBanner}>
         {ready && <DrawingSubjectViewer
           showHelpButton={false}
           onHelpButtonPressed={() => {}}
@@ -449,7 +448,6 @@ const Drawing = ({ subject, task, taskKey, project, workflow, onAdvance, onExpan
           imageSource={localImagePath}
           canUndo={canUndo}
           onImageLayout={onImageLayout}
-          alreadySeen={subject?.already_seen}
           subjectDimensions={subjectDimensions}
           displayToNativeRatio={displayToNativeRatio}
           shapes={shapes}
@@ -467,7 +465,7 @@ const Drawing = ({ subject, task, taskKey, project, workflow, onAdvance, onExpan
           onPanStateChange={setCompactPanAvailability}
         />}
         {renderPanAffordances()}
-      </View>
+      </SubjectMediaFrame>
       {!ready && (
         <View style={styles.loadingContainer}>
           {loadFailed ? <>

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react'
+import SubjectMediaFrame from '../SubjectMediaFrame'
 import {
   View,
   Text,
@@ -32,7 +33,8 @@ export default function TextFromSubject({
   taskKey,
   workflow,
   onAdvance,
-  onExpandMedia
+  onExpandMedia,
+  subjectStatusBanner
 }) {
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -114,17 +116,19 @@ export default function TextFromSubject({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
-        <View
-          onLayout={event => setDisplayDimensions(event.nativeEvent.layout)}
-        >
-          <ImageAndTextViewer
-            original={original}
-            adaptiveHeight
-            subject={subject}
-            onPress={onExpandMedia}
-            height={Math.min(200, viewport.height * 0.24)}
-          />
-        </View>
+        <SubjectMediaFrame banner={subjectStatusBanner}>
+          <View
+            onLayout={event => setDisplayDimensions(event.nativeEvent.layout)}
+          >
+            <ImageAndTextViewer
+              original={original}
+              adaptiveHeight
+              subject={subject}
+              onPress={onExpandMedia}
+              height={Math.min(200, viewport.height * 0.24)}
+            />
+          </View>
+        </SubjectMediaFrame>
         {original.status === 'error' && (
           <ButtonLarge
             text={t('Mobile.ocr.retryText', 'Retry loading text')}

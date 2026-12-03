@@ -24,6 +24,7 @@ import useImagePrefetch from '../../../hooks/useImagePrefetch'
 import useSwiperGesture from '../../../hooks/useSwiperGesture'
 import useFeedbackFlow from '../../../hooks/useFeedbackFlow'
 import SwiperCard from '../Swiper/SwiperCard'
+import SubjectMediaFrame from '../SubjectMediaFrame'
 import SwiperTabs from '../Swiper/SwiperTabs'
 import FeedbackModal from '../FeedbackModal'
 import UnlinkedTask from '../UnlinkedTask'
@@ -52,6 +53,7 @@ const Swipe = ({
   fetchMoreSubjects,
   onAdvance,
   onExpandMedia,
+  subjectStatusBanner,
 }) => {
   const dispatch = useDispatch()
 
@@ -75,7 +77,6 @@ const Swipe = ({
   const hasDimensions = cardDimensions.width > 1 && cardDimensions.height > 1
 
   const subjectStartTimeRef = useRef(null)
-  const prevSubjectIdRef = useRef(null)
 
   const { isReady, getDimensions } = useImagePrefetch(queue, currentIndex)
   const { feedbackModal, withFeedback } = useFeedbackFlow(workflow, project)
@@ -177,19 +178,11 @@ const Swipe = ({
     }
   }, [currentSubject])
 
-  // When the subject changes after a swipe, snap the card back to center.
+  // Advancing unlocks the controls even if the next subject has the same ID.
+  const currentSubjectId = currentSubject?.id
   useEffect(() => {
-    if (
-      currentSubject &&
-      prevSubjectIdRef.current !== null &&
-      currentSubject.id !== prevSubjectIdRef.current
-    ) {
-      resetCard()
-    }
-    if (currentSubject) {
-      prevSubjectIdRef.current = currentSubject.id
-    }
-  }, [currentSubject, resetCard])
+    resetCard()
+  }, [currentIndex, currentSubjectId, resetCard])
 
   // Unlinked-task toggle: matches legacy SwiperClassifier.onUnlinkedTaskAnswered.
   const onUnlinkedTaskAnswered = useCallback(
@@ -224,38 +217,41 @@ const Swipe = ({
   // Multi-task workflows skip the peek-of-the-next-subject stacking card,
   // since advancing inside a chain stays on the same subject — showing a
   // different subject's image underneath was misleading.
-  const cards = isMultiTaskWorkflow(workflow)
+  const cards = isMultiTaskWorkflow(workflow) || nextSubject?.id === currentSubjectId
     ? [currentSubject].filter(Boolean)
     : [nextSubject, currentSubject].filter(Boolean)
-  const alreadySeen = currentSubject?.already_seen || false
 
   return (
     <>
-      <View style={styles.swiperWrapper} onLayout={onCardAreaLayout}>
-        {hasDimensions && (
-          <GestureHandlerRootView style={styles.gestureRoot}>
-            {cards.map((subject) => {
-              const isCurrent = subject.id === currentSubject?.id
-              return (
-                <SwiperCard
-                  key={subject.id}
-                  subject={subject}
-                  isCurrent={isCurrent}
-                  isImageReady={isReady(subject.id)}
-                  panGesture={panGesture}
-                  translateX={translateX}
-                  isSwiping={isSwiping}
-                  answers={answers}
-                  alreadySeen={isCurrent ? alreadySeen : false}
-                  inMuseumMode={project.in_museum_mode}
-                  onExpandImage={onExpandMedia}
-                  containerDimensions={cardDimensions}
-                />
-              )
-            })}
-          </GestureHandlerRootView>
-        )}
-      </View>
+      <SubjectMediaFrame
+        style={styles.swiperWrapper}
+        banner={subjectStatusBanner}
+      >
+        <View style={styles.gestureRoot} onLayout={onCardAreaLayout}>
+          {hasDimensions && (
+            <GestureHandlerRootView style={styles.gestureRoot}>
+              {cards.map((subject) => {
+                const isCurrent = subject.id === currentSubject?.id
+                return (
+                  <SwiperCard
+                    key={subject.id}
+                    subject={subject}
+                    isCurrent={isCurrent}
+                    isImageReady={isReady(subject.id)}
+                    panGesture={panGesture}
+                    translateX={translateX}
+                    isSwiping={isSwiping}
+                    answers={answers}
+                    onExpandImage={onExpandMedia}
+                    containerDimensions={cardDimensions}
+                    imageDimensions={getDimensions(subject.id)}
+                  />
+                )
+              })}
+            </GestureHandlerRootView>
+          )}
+        </View>
+      </SubjectMediaFrame>
       {task?.unlinkedTask && workflow.tasks?.[task.unlinkedTask] && (
         <UnlinkedTask
           unlinkedTaskKey={task.unlinkedTask}

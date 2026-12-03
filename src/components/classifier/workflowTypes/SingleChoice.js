@@ -7,6 +7,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import SubjectMediaFrame from '../SubjectMediaFrame'
 import { View, ScrollView, StyleSheet, Platform, useWindowDimensions } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
@@ -39,7 +40,7 @@ const resolveSubmitLabel = ({ isMulti, nextTaskKey, t }) => {
   return t('Mobile.classifier.done', 'Done')
 }
 
-const SingleChoice = ({ subject, subjectText, task, taskKey, workflow, project, onAdvance, onExpandMedia, questionContent }) => {
+const SingleChoice = ({ subject, subjectText, task, taskKey, workflow, project, onAdvance, onExpandMedia, questionContent, subjectStatusBanner }) => {
   const { t } = useTranslation()
   const dispatch = useDispatch()
   const { width, height } = useWindowDimensions()
@@ -168,17 +169,19 @@ const SingleChoice = ({ subject, subjectText, task, taskKey, workflow, project, 
     <>
       <ScrollView ref={scrollViewRef} style={styles.flex}>
         {questionContent}
-      <View
-        style={[styles.subjectArea, { height: subjectHeight }]}
-        onLayout={(e) => setDisplayDimensions(e.nativeEvent.layout)}
-      >
-        <SubjectViewer
-          subject={subject}
-          subjectText={subjectText}
-          height={subjectHeight}
-          onPress={onExpandMedia}
-        />
-      </View>
+        <SubjectMediaFrame banner={subjectStatusBanner}>
+          <View
+            style={[styles.subjectArea, { height: subjectHeight }]}
+            onLayout={(e) => setDisplayDimensions(e.nativeEvent.layout)}
+          >
+            <SubjectViewer
+              subject={subject}
+              subjectText={subjectText}
+              height={subjectHeight}
+              onPress={onExpandMedia}
+            />
+          </View>
+        </SubjectMediaFrame>
       <View>
           <View style={styles.answersPadding}>
             <AnswerButtons
