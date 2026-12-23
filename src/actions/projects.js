@@ -166,20 +166,20 @@ const addSupportedWorkflows = async (projects, isPreview = false) => {
     return projects.filter(project => project.workflows.length > 0)
 }
 
-const canPreviewHavi = async user => {
+const canPreviewProject = async (user, projectId) => {
     if (user.admin === true) return true
     if (!user.id) return false
 
     try {
         const records = await apiClient.type('project_roles').get({
-            project_id: HAVI_TEST_PROJECT_ID,
+            project_id: projectId,
             user_id: user.id,
         })
         return records.some(({ links, roles }) =>
-            links?.project === HAVI_TEST_PROJECT_ID &&
+            links?.project === projectId &&
             links.owner?.type === 'users' &&
             links.owner.id === user.id &&
-            roles.some(role => role === 'owner' || role === 'collaborator')
+            roles.some(role => ['owner', 'collaborator', 'tester'].includes(role))
         )
     } catch {
         // Keep other Preview projects available if role lookup fails.
@@ -198,10 +198,10 @@ const fetchPreviewCards = async () => {
     ] = await Promise.all([
         fetchPaginated('projects', ownerParams),
         fetchPaginated('projects', collaboratorParams),
-        canPreviewHavi(user).then(allowed => apiClient.type('projects').get({
-            id: allowed ? PREVIEW_PROJECT_IDS : [DOUGLASS_DAY_PROJECT_ID],
-            cards: true,
-        })),
+        Promise.all(PREVIEW_PROJECT_IDS.map(id => canPreviewProject(user, id)))
+            .then(allowed => fetchProjectCardsByIds(
+                PREVIEW_PROJECT_IDS.filter((id, index) => allowed[index])
+            )),
     ])
 
     const previewProjects = [
