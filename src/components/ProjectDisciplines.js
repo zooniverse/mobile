@@ -36,6 +36,7 @@ const mapStateToProps = (state) => {
     isGuestUser: state.user.isGuestUser,
     isConnected: state.main.isConnected,
     hasRecentProjects: state.user.projects && !R.isEmpty(state.user.projects),
+    hasPreviewProjects: state.projects.categoryProjects.preview?.length > 0,
     isSuccess: state.projects.isSuccess,
     isLoading: state.projects.isLoading,
     platformLanguage: state.languageSettings.platformLanguage,
@@ -172,6 +173,11 @@ function ProjectDisciplines({ ...props }) {
 
   function refreshProjects() {
     setRefreshing(true);
+    if (!props.isGuestUser) {
+      props.projectActions
+        .fetchProjectsForCategory('preview', props.platformLanguage, true)
+        .catch(() => {}); // Preview errors are stored separately from home screen errors.
+    }
     fetchProjectPromise.current = makeCancelable(props.projectActions.fetchProjects());
 
     fetchProjectPromise.current.promise
@@ -204,7 +210,7 @@ function ProjectDisciplines({ ...props }) {
       props.platformLanguage !== 'en' &&
       discipline.value === 'translated projects';
     if (isRecent) return !props.user.isGuestUser && props.hasRecentProjects;
-    if (isPreview) return !props.user.isGuestUser;
+    if (isPreview) return !props.isGuestUser && props.hasPreviewProjects;
     if (discipline.value === 'translated projects') return translated;
     return true;
   };

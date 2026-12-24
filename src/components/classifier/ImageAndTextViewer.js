@@ -12,6 +12,7 @@ import {
 import Icon from '@react-native-vector-icons/feather/static'
 import { useTranslation } from 'react-i18next'
 import ButtonLarge from './ButtonLarge'
+import { getContainedMediaHeight, useAlignMediaToTop } from './SubjectMediaFrame'
 
 // Text and loading state come from the classifier screen for both task views.
 export default function ImageAndTextViewer({
@@ -22,6 +23,7 @@ export default function ImageAndTextViewer({
   adaptiveHeight = false
 }) {
   const { t } = useTranslation()
+  const alignToTop = useAlignMediaToTop()
   const image = subject.displays?.find(display => display.type === 'image')
   const [mode, setMode] = useState(image ? 'image' : 'text')
   const [imageFailed, setImageFailed] = useState(false)
@@ -30,25 +32,26 @@ export default function ImageAndTextViewer({
   const [availableWidth, setAvailableWidth] = useState(0)
   const [imageSize, setImageSize] = useState(null)
   const [textHeight, setTextHeight] = useState(48)
+  const fitImage = adaptiveHeight || alignToTop
   useEffect(() => {
-    if (!adaptiveHeight || !image?.src) return
+    if (!fitImage || !image?.src) return
     let active = true
     setImageSize(null)
     Image.getSize(image.src, (width, naturalHeight) => {
       if (active) setImageSize({ width, height: naturalHeight })
     }, () => {})
     return () => { active = false }
-  }, [adaptiveHeight, image?.src, imageAttempt])
-  const imageScale = imageSize && availableWidth
-    ? Math.min(1, availableWidth / imageSize.width, height / imageSize.height)
-    : null
-  const imageHeight = imageScale !== null ? imageSize.height * imageScale : height
-  const viewerHeight = !adaptiveHeight ? height
-    : mode === 'image' ? (imageFailed ? height : imageHeight)
-      : original.status === 'success' ? Math.min(textHeight, height) : height
+  }, [fitImage, image?.src, imageAttempt])
+  const fittedHeight = getContainedMediaHeight({ width: availableWidth, height }, imageSize)
+  const imageHeight = fittedHeight === undefined ? height : Math.min(fittedHeight, imageSize.height)
+  const imageWidth = fittedHeight === undefined ? undefined : imageSize.width * imageHeight / imageSize.height
+  const waitingForSize = alignToTop && fittedHeight === undefined
+  const viewerHeight = mode === 'image' && fitImage && !imageFailed ? imageHeight
+    : mode === 'text' && adaptiveHeight && original.status === 'success' ? Math.min(textHeight, height)
+      : height
   return (
     <View style={styles.container} onLayout={event => setAvailableWidth(event.nativeEvent.layout.width)}>
-      <View style={{ height: viewerHeight, marginVertical: adaptiveHeight ? 12 : 0 }}>
+      <View style={{ height: viewerHeight, marginTop: adaptiveHeight && !alignToTop ? 12 : 0, marginBottom: adaptiveHeight ? 12 : 0 }}>
         {mode === 'image' && image ? (
           imageFailed ? (
             <ButtonLarge
@@ -72,14 +75,19 @@ export default function ImageAndTextViewer({
               <Image
                 key={imageAttempt}
                 source={{ uri: image.src }}
-                resizeMode={adaptiveHeight ? 'contain' : 'center'}
-                style={adaptiveHeight && imageScale !== null
-                  ? { width: imageSize.width * imageScale, height: imageHeight, alignSelf: 'center' }
-                  : styles.flex}
-                onLoad={() => setImageLoaded(true)}
+                resizeMode={fitImage ? 'contain' : 'center'}
+                style={fitImage && imageWidth !== undefined
+                  ? { width: imageWidth, height: imageHeight, alignSelf: 'center' }
+                  : [styles.flex, waitingForSize && { opacity: 0 }]}
+                onLoad={({ nativeEvent: { source } }) => {
+                  setImageLoaded(true)
+                  if (fitImage && source?.width > 0 && source.height > 0) {
+                    setImageSize({ width: source.width, height: source.height })
+                  }
+                }}
                 onError={() => setImageFailed(true)}
               />
-              {!imageLoaded && <ActivityIndicator style={styles.loading} />}
+              {(!imageLoaded || waitingForSize) && <ActivityIndicator style={styles.loading} />}
             </TouchableOpacity>
           )
         ) : original.status === 'loading' ? (

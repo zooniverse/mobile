@@ -18,6 +18,7 @@ import {
   StyleSheet,
 } from 'react-native'
 
+import { getContainedMediaHeight, useAlignMediaToTop } from './SubjectMediaFrame'
 import ImageAndTextViewer from './ImageAndTextViewer'
 
 import MultiImageCarousel from './MultiImageCarousel'
@@ -31,6 +32,9 @@ const isVideoSrc = (src = '') => src.slice(-4).toLowerCase() === '.mp4'
 const SubjectViewer = ({ subject, subjectText, onLayoutChange, onPress, adaptiveHeight = false, height = SUBJECT_HEIGHT }) => {
   const displays = subject?.displays
   const firstSrc = displays?.[0]?.src
+  const alignToTop = useAlignMediaToTop()
+  const [viewportWidth, setViewportWidth] = useState(0)
+  const [loadedSize, setLoadedSize] = useState(null)
   const [singleImageLoaded, setSingleImageLoaded] = useState(false)
 
   // Reset single-image loading state when the subject changes so the
@@ -67,24 +71,36 @@ const SubjectViewer = ({ subject, subjectText, onLayoutChange, onPress, adaptive
           uri={firstSrc}
           onExpandImage={onPress}
           style={[styles.video, { height }]}
+          viewport={{ width: viewportWidth, height }}
         />
       )
     }
 
     // Single image: tappable for full-screen expand. Matches legacy
     // `LoadableMedia` by showing a loading indicator until decode.
+    const imageHeight = alignToTop && loadedSize?.uri === firstSrc
+      ? getContainedMediaHeight({ width: viewportWidth, height }, loadedSize)
+      : undefined
+    const waitingForSize = alignToTop && imageHeight === undefined
     const image = (
       <Image
         source={{ uri: firstSrc }}
-        style={styles.image}
+        style={[
+          styles.image,
+          imageHeight !== undefined && { flex: 0, height: imageHeight },
+          waitingForSize && { opacity: 0 },
+        ]}
         resizeMode="contain"
-        onLoad={() => setSingleImageLoaded(true)}
+        onLoad={({ nativeEvent: { source } }) => {
+          setSingleImageLoaded(true)
+          if (source) setLoadedSize({ ...source, uri: firstSrc })
+        }}
       />
     )
     const imageWithLoader = (
       <View style={styles.tappable}>
         {image}
-        {!singleImageLoaded && (
+        {(!singleImageLoaded || waitingForSize) && (
           <View style={styles.loadingOverlay} pointerEvents="none">
             <SubjectLoadingIndicator />
           </View>
@@ -102,7 +118,10 @@ const SubjectViewer = ({ subject, subjectText, onLayoutChange, onPress, adaptive
   return (
     <View
       style={[styles.container, { height }]}
-      onLayout={(e) => onLayoutChange?.(e.nativeEvent.layout)}
+      onLayout={({ nativeEvent: { layout } }) => {
+        setViewportWidth(layout.width)
+        onLayoutChange?.(layout)
+      }}
     >
       {renderMedia()}
     </View>

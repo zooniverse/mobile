@@ -36,7 +36,7 @@ const useSubjectQueue = (workflowId) => {
   // Prevents duplicate API requests when a refill is already in flight
   const isFetchingRef = useRef(false);
 
-  // Set of subject IDs currently in the queue, for O(1) dedup lookups
+  // IDs of subjects still waiting to be classified, including the current one.
   const queuedIdsRef = useRef(new Set());
 
   // Fetches subjects from the API and appends them to the queue.
@@ -82,6 +82,8 @@ const useSubjectQueue = (workflowId) => {
   // Advances to the next subject. Triggers a refill if running low.
   const advanceToNextSubject = useCallback(() => {
     const classifiedSubject = queue[currentIndex];
+    if (!classifiedSubject) return;
+    queuedIdsRef.current.delete(classifiedSubject.id);
     const newIndex = currentIndex + 1;
 
     setCurrentIndex(newIndex);
@@ -105,10 +107,6 @@ const useSubjectQueue = (workflowId) => {
       currentIndex > 1
     ) {
       const trimCount = currentIndex - 1; // Keep current subject, trim everything before
-
-      // Clean up the ID set for trimmed subjects
-      const trimmedIds = queue.slice(0, trimCount).map((s) => s.id);
-      trimmedIds.forEach((id) => queuedIdsRef.current.delete(id));
 
       setQueue((prev) => prev.slice(trimCount));
       setCurrentIndex((prev) => prev - trimCount);

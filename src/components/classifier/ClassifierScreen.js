@@ -12,6 +12,7 @@ import HelpModal from './HelpModal'
 import FieldGuideBtn from './FieldGuideBtn'
 import FieldGuidePanel from './FieldGuidePanel'
 import TaskPanel from './TaskPanel'
+import SubjectStatusBanner, { getSubjectStatus } from './SubjectStatusBanner'
 import Tutorial from './Tutorial'
 import MiniCourse from './MiniCourse'
 import MiniCourseRestartButton from './MiniCourseRestartButton'
@@ -305,6 +306,7 @@ const ClassifierScreen = ({ route }) => {
   // types fall back to SingleChoice as a safe default until their bodies
   // are built.
   const renderBody = () => {
+    const subjectStatus = getSubjectStatus(currentSubject)
     const bodyProps = {
       subject: currentSubject,
       subjectText,
@@ -315,6 +317,9 @@ const ClassifierScreen = ({ route }) => {
       onAdvance: advanceToNextSubject,
       onExpandMedia: openFullScreenMedia,
       questionContent,
+      subjectStatusBanner: subjectStatus && !project.in_museum_mode && (
+        <SubjectStatusBanner key={currentSubject.id} status={subjectStatus} />
+      ),
     }
     // Re-mount the body whenever the active task changes so each task's
     // local selection state starts from a clean slate. Prior selections (on

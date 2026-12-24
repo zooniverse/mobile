@@ -12,6 +12,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ImageBackground, Platform, View } from 'react-native'
 import PropTypes from 'prop-types'
 
+import { useAlignMediaToTop } from '../../classifier/SubjectMediaFrame'
+
 import SvgOverlay from './SvgOverlay'
 
 const DEFAULT_DIMENSIONS = { naturalWidth: 200, naturalHeight: 260 }
@@ -33,6 +35,7 @@ const DrawingCanvas = ({
     onShapeRemoved,
     onShapeMutated,
 }) => {
+    const alignToTop = useAlignMediaToTop()
     const { naturalHeight, naturalWidth } = subjectDimensions
     const [clientHeight, setClientHeight] = useState(1)
     const [clientWidth, setClientWidth] = useState(1)
@@ -81,10 +84,16 @@ const DrawingCanvas = ({
     const pathPrefix = Platform.OS === 'android' ? 'file://' : ''
 
     return (
-        <View style={styles.svgContainer}>
+        <View
+            style={[styles.svgContainer, alignToTop && styles.topAligned]}
+            onLayout={alignToTop ? onImageLayout : undefined}
+        >
             <ImageBackground
-                onLayout={onImageLayout}
-                style={styles.svgOverlayContainer}
+                onLayout={alignToTop ? undefined : onImageLayout}
+                style={[
+                    styles.svgOverlayContainer,
+                    alignToTop && { flex: 0, height: clientHeight, opacity: isImageLoaded ? 1 : 0 },
+                ]}
                 source={{ uri: pathPrefix + source }}
                 resizeMode="contain"
             >
@@ -119,6 +128,7 @@ const styles = {
         flex: 1,
         justifyContent: 'center',
     },
+    topAligned: { justifyContent: 'flex-start' },
     svgOverlayContainer: {
         flex: 1,
         justifyContent: 'center',
